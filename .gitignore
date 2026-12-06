@@ -1,0 +1,26 @@
+# market data and recordings never enter git
+data/
+*.jsonl
+*.jsonl.gz
+
+# generated run artefacts
+reports/live_state.json
+reports/analysis.json
+reports/*.json
+!docs/*.json
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# editors and OS
+.DS_Store
+.idea/
+.vscode/
+
+# generated reports (docs/ holds the ones meant to be read)
+reports/
