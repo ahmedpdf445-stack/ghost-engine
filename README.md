@@ -12,7 +12,23 @@ A large order is never one order. It is a hundred small child orders, and the de
 | 2. Detect a cluster that follows a parent at a sub-second lag | built, with a stated method, a null model and a measured detection floor |
 | 3. Neutralise the copier within 60 seconds | **not built** - that needs order placement on a funded account, which this project does not do |
 
+
+```mermaid
+flowchart LR
+  T["Binance + Bybit public tape<br/>depth and trades, no key"] --> C["capture<br/>JSONL + manifest"]
+  C --> CH["child orders<br/>same-side prints ≤2 ms apart"]
+  CH --> P["parent orders<br/>≤2 s gaps · child size ≤6× · ≥5 children"]
+  F["customer fills<br/>CSV / JSON"] --> P
+  P --> L["follower test<br/>lag spectrum, 1 ms bins"]
+  L --> N["null model<br/>200 shuffled anchor sets"]
+  N --> V["verdict + confidence<br/>match rate · p-value · lag consistency"]
+```
+
 ## What it found on real data
+
+![Detection sensitivity: injected copier at an 8 ms lag](https://raw.githubusercontent.com/ahmedpdf445-stack/ahmedpdf445-stack/main/assets/detection-sensitivity.png)
+
+![Sensitivity animation](https://raw.githubusercontent.com/ahmedpdf445-stack/ahmedpdf445-stack/main/assets/6-ghost-sensitivity.gif)
 
 A 9.1 minute capture of live Binance and Bybit spot tape (BTC, ETH and SOL): 63,529 public prints, 18,184 child orders, 43 reconstructed parent orders, zero feed errors.
 
