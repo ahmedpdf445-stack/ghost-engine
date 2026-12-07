@@ -28,7 +28,7 @@ flowchart LR
 
 ![Detection sensitivity: injected copier at an 8 ms lag](https://raw.githubusercontent.com/ahmedpdf445-stack/ahmedpdf445-stack/main/assets/detection-sensitivity.png)
 
-![Sensitivity animation](https://raw.githubusercontent.com/ahmedpdf445-stack/ahmedpdf445-stack/main/assets/6-ghost-sensitivity.gif)
+![Sensitivity animation](https://raw.githubusercontent.com/ahmedpdf445-stack/ahmedpdf445-stack/main/assets/ghost-sensitivity.gif)
 
 A 9.1 minute capture of live Binance and Bybit spot tape (BTC, ETH and SOL): 63,529 public prints, 18,184 child orders, 43 reconstructed parent orders, zero feed errors.
 
