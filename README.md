@@ -4,13 +4,43 @@ Finds the participant copying a large order, using free public exchange data and
 
 A large order is never one order. It is a hundred small child orders, and the desk placing them assumes the market sees a hundred independent traders. GHOST does the opposite: it puts the children back together into one parent order, then tests whether some other cluster of executions reproduces that parent's fills at a stable delay.
 
-## What is built
+## The three engines, one line each
 
-| Function | Status |
-|---|---|
-| 1. Reassemble child orders into parent orders | built, runs on live public tape and on customer fills |
-| 2. Detect a cluster that follows a parent at a sub-second lag | built, with a stated method, a null model and a measured detection floor |
-| 3. Neutralise the copier within 60 seconds | **not built** - that needs order placement on a funded account, which this project does not do |
+| Engine | What it does | Status |
+|---|---|---|
+| 1. Alpha-copy detection | Reassembles child orders into parent orders, then tests whether another cluster of executions reproduces that parent's fills at a stable delay. A behavioural fingerprint, not a formula. | built, runs on live public tape and on customer fills |
+| 2. Latency comparison across venues | Measures REST round trip, TCP and TLS handshake, feed lag against a measured clock, push cadence, cross-venue lead/lag and what a millisecond of delay costs at the touch. | built, measured on live Binance and Bybit endpoints |
+| 3. Manipulation and spoofing detection | Finds fleeting large quotes, layering episodes, imbalance reversals and sweep-and-reverse on the order book, then tests whether the book actually moved where the quote pointed. | built, measured on the Dec 6 capture |
+| 3b. Neutralise the copier within 60 seconds | Deliberately not built. It needs order placement on a funded account, which this project does not do: no account, no key, no order, no spend. | not built, and not going to be |
+
+## Headline numbers, and the window each one came from
+
+Every figure below is measured on public exchange data. Each is a sample of one window, not a standing property of a venue.
+
+**One 9.1 minute capture, Dec 6, Binance and Bybit spot, BTC/ETH/SOL, 63,529 prints, zero feed errors.**
+
+- Alpha-copy: 43 reconstructed parent orders, no copier. Match rates 0.00 to 0.20 against same-tape baselines of 0.00 to 0.06, p-values 0.93 to 1.00. The test was not blind: a copier injected at 8 ms was caught reproducing 100% and 70% of a parent's children, and a 30% copier was missed.
+- Manipulation, BTCUSDT: 709 large quotes on Binance and 590 on Bybit, of which 86% and 91% were fleeting and untraded. 15 and 61 layering episodes. 92.1 million and 35.6 million dollars of quote notional flagged.
+- The honest half of that: only 34.1% (Binance) and 18.9% (Bybit) of those flagged quotes had the book move toward them, and 13.4% and 11.0% moved by 1 basis point or more. Most of these are fleeting quote patterns, not demonstrated manipulation. The count and the base rate ship together.
+
+**One latency run, Dec 8, from one machine in one location, both venues, live endpoints.**
+
+- REST round trip to the Binance public time endpoint: 382 ms p50. Bybit's REST endpoint returned HTTP 403 ten times out of ten from this host, so its REST round trip is reported as unmeasurable rather than guessed.
+- TCP plus TLS to the websocket host: 291.8 ms to Binance, 6.4 ms to Bybit.
+- Feed lag, exchange event time to local receipt, after removing this machine's clock error (28.12 ms low, measured over SNTP against four servers): 47.5 ms Binance depth, 48.4 ms Binance trades, 44.5 ms Bybit depth, 47.1 ms Bybit trades.
+- Push cadence: Binance every 100 ms, Bybit every 20 ms. Cross-venue lead/lag at 100 ms bins: best lag 0 ms, correlation 0.45.
+- Cost of arriving late, BTCUSDT, median basis points in the trade's direction: 1.15 at 100 ms and 1.37 at 1000 ms on Binance, 1.16 and 1.40 on Bybit. Below a venue's own cadence the figure is zero by construction, and the report says so instead of printing a false sub-100 ms number.
+- How to read it: the two paths differ by 285 ms on handshake and about 3 ms on feed lag. That lag is each venue's own publication delay and push cadence, not network distance. Nothing here implies a colocation edge.
+
+Full numbers: [docs/RESULTS.md](docs/RESULTS.md), [docs/MANIPULATION.md](docs/MANIPULATION.md), [docs/LATENCY.md](docs/LATENCY.md).
+
+## Three bugs caught while building this, and fixed
+
+Kept in the record because a reader should be able to see the numbers being checked rather than trusted.
+
+1. The clock correction in the latency engine had its sign inverted, which printed feed lags of -150 ms. Caught by measuring the same clock a second way, over SNTP, and comparing.
+2. The delay-cost table binned the mid price at 100 ms before measuring it, so every horizon under 100 ms came out at exactly 0.0 basis points for both venues. Now measured on raw depth events, with each venue's cadence printed as the resolution floor.
+3. The manipulation report text still described older thresholds (5x the median level, 10 bps band) while the code used the tape-derived ones (top 0.5% of level notionals, 10x, 20 bps). Regenerated from the code.
 
 
 ```mermaid
@@ -76,7 +106,7 @@ pip install -r requirements.txt
 python3 -m ghost.analyze --data data/live --top 8
 python3 -m ghost.live --seconds 300    # live view, refreshes once a second
 python3 -m http.server 8000 -d reports # browser view at /live.html
-python3 -m unittest discover -s tests  # 16 tests
+python3 -m unittest discover -s tests  # 24 tests
 ```
 
 Data comes from Binance spot (`data-api.binance.vision`, `data-stream.binance.vision`) and Bybit spot (`stream.bybit.com`). No account, no API key, no order placement, no spend. `api.binance.com` returns 451 from some jurisdictions and `api.bybit.com` is country-blocked from others; the market-data-only hosts serve the same public feed.
@@ -105,11 +135,13 @@ ghost/reconstruct.py  child orders -> parent orders
 ghost/follower.py     lag spectrum, match rate, null model, confidence
 ghost/power.py        detection floor measured by injection on real tape
 ghost/analyze.py      offline analysis -> RESULTS.md
+ghost/latency.py      venue latency: REST, handshake, feed lag, cadence, delay cost
+ghost/manipulation.py fleeting quotes, layering, imbalance reversals, sweep and reverse
 ghost/fills.py        customer execution ingestion and validation
 ghost/customer.py     bring-your-own-fills pipeline and report
 ghost/synth.py        synthetic worked example (labelled everywhere)
 tests/                unit tests (synthetic input, method proof only)
-docs/                 measured results and the worked example
+docs/                 measured results: RESULTS.md, MANIPULATION.md, LATENCY.md, worked example
 ```
 
 ## Licence
