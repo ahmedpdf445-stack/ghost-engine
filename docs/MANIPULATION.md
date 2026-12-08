@@ -1,6 +1,6 @@
 # Engine 3 - manipulation and spoofing detection on the order book
 
-Generated 2026-12-08T12:26:39.035503+00:00 from the recordings in `data/live`: Binance and Bybit spot depth and trade tape from public endpoints, no account, no keys.
+Generated 2026-12-08T12:31:17.287582+00:00 from the recordings in `data/live`: Binance and Bybit spot depth and trade tape from public endpoints, no account, no keys.
 
 ## What is measured
 
@@ -228,3 +228,6 @@ For every fleeting large quote, the mid price change between the quote's appeara
 - Resolution is bounded by the feed: Binance pushes depth every 100 ms and Bybit pushes 50 levels on change, so a quote that lived less than one push may never be observed. Counts are lower bounds.
 - Bybit records 50 levels per side and Binance 1000, so behaviour deeper in the book is invisible.
 - This measures the order book, not the trader behind it. Attribution needs venue identity data.
+## How this is tested
+
+The detector is validated against the real Dec 6 capture used above. Every count, base rate and follow-the-quote figure in this report comes from that tape, and the tape is in the repo's capture format so a reader can re-run it. No synthetic spoof fixture is shipped yet: the unit tests cover the empty case and the report shape, not a detected spoof. A tape built to fire the detector is the next test to write, and until it exists this paragraph is the honest statement of what is proven.

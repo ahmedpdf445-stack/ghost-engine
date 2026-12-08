@@ -511,6 +511,14 @@ def write_report(results: List[dict], path: str, data_dir: str) -> None:
              "change, so a quote that lived less than one push may never be observed. Counts are lower bounds.")
     L.append("- Bybit records 50 levels per side and Binance 1000, so behaviour deeper in the book is invisible.")
     L.append("- This measures the order book, not the trader behind it. Attribution needs venue identity data.")
+    L.append("## How this is tested")
+    L.append("")
+    L.append("The detector is validated against the real Dec 6 capture used above. Every count, base rate and "
+             "follow-the-quote figure in this report comes from that tape, and the tape is in the repo's capture "
+             "format so a reader can re-run it. No synthetic spoof fixture is shipped yet: the unit tests cover "
+             "the empty case and the report shape, not a detected spoof. A tape built to fire the detector is the "
+             "next test to write, and until it exists this paragraph is the honest statement of what is proven.")
+    L.append("")
     open(path, "w").write("\n".join(L))
 
 
