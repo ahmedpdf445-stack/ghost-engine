@@ -511,6 +511,7 @@ def write_report(results: List[dict], path: str, data_dir: str) -> None:
              "change, so a quote that lived less than one push may never be observed. Counts are lower bounds.")
     L.append("- Bybit records 50 levels per side and Binance 1000, so behaviour deeper in the book is invisible.")
     L.append("- This measures the order book, not the trader behind it. Attribution needs venue identity data.")
+    L.append("")
     L.append("## How this is tested")
     L.append("")
     L.append("The detector is validated against the real Dec 6 capture used above. Every count, base rate and "
